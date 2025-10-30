@@ -16,8 +16,8 @@ type RequestLine struct {
 	Method        string
 }
 
-func RequestFromReader(r *io.Reader) (*Request, error) {
-	reader := bufio.NewReader(*r)
+func RequestFromReader(r io.Reader) (*Request, error) {
+	reader := bufio.NewReader(r)
 	requestLineUnparsed, err := reader.ReadString(byte('\n'))
 
 	if err != nil {
