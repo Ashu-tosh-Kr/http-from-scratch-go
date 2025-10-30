@@ -1,7 +1,7 @@
 package request
 
 import (
-	"bufio"
+	"fmt"
 	"io"
 	"strings"
 )
@@ -16,19 +16,32 @@ type RequestLine struct {
 	Method        string
 }
 
-func RequestFromReader(r io.Reader) (*Request, error) {
-	reader := bufio.NewReader(r)
-	requestLineUnparsed, err := reader.ReadString(byte('\n'))
+var DELIM = "\r\n"
+var MALFORMED_REQ = fmt.Errorf("The Request is malformed")
 
+func parseRequestLine(requestUnparsed string) (*RequestLine, error) {
+
+	reqLine := strings.Split(requestUnparsed, DELIM)[0]
+	reqLineItems := strings.Split(reqLine, " ")
+
+	if len(reqLineItems) != 3 {
+		return nil, MALFORMED_REQ
+	}
+	return &RequestLine{Method: reqLineItems[0], RequestTarget: reqLineItems[1], HttpVersion: reqLineItems[2]}, nil
+
+}
+
+func RequestFromReader(r io.Reader) (*Request, error) {
+	reqUnparsed, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
 	}
-	entities := strings.Split(requestLineUnparsed, " ")
-	method := entities[1]
-	reqTarget := entities[2]
-	version := entities[3]
+	reqLine, err := parseRequestLine(string(reqUnparsed))
+	if err != nil {
+		return nil, err
+	}
 	req := Request{
-		RequestLine: RequestLine{Method: method, RequestTarget: reqTarget, HttpVersion: version},
+		RequestLine: *reqLine,
 	}
 	return &req, nil
 
