@@ -1,9 +1,9 @@
 package request
 
 import (
+	"bytes"
 	"fmt"
 	"io"
-	"strings"
 )
 
 type Request struct {
@@ -19,23 +19,23 @@ type RequestLine struct {
 var DELIM = "\r\n"
 var MALFORMED_REQ = fmt.Errorf("The Request is malformed")
 
-func parseRequestLine(requestUnparsed string) (*RequestLine, string, error) {
+func parseRequestLine(b []byte) (*RequestLine, int, error) {
 
-	idx := strings.Index(requestUnparsed, DELIM)
+	idx := bytes.Index(b, []byte(DELIM))
 	if idx == -1 {
-		return nil, "", MALFORMED_REQ
+		return nil, 0, nil
 	}
-	reqLine := requestUnparsed[:idx]
-	rest := requestUnparsed[idx+len(DELIM):]
-	reqLineItems := strings.Split(reqLine, " ")
+	reqLine := b[:idx]
+	n := idx + len(DELIM)
+	reqLineItems := bytes.Split(reqLine, []byte(" "))
 
 	if len(reqLineItems) != 3 {
-		return nil, "", MALFORMED_REQ
+		return nil, n, MALFORMED_REQ
 	}
 
 	// some more validation should be done here but why bother for a pet project 😝
 
-	return &RequestLine{Method: reqLineItems[0], RequestTarget: reqLineItems[1], HttpVersion: strings.Split(reqLineItems[2], "/")[1]}, rest, nil
+	return &RequestLine{Method: string(reqLineItems[0]), RequestTarget: string(reqLineItems[1]), HttpVersion: string(bytes.Split(reqLineItems[2], []byte("/"))[1])}, n, nil
 
 }
 
@@ -44,7 +44,7 @@ func RequestFromReader(r io.Reader) (*Request, error) {
 	if err != nil {
 		return nil, err
 	}
-	reqLine, _, err := parseRequestLine(string(reqUnparsed))
+	reqLine, _, err := parseRequestLine(reqUnparsed)
 	if err != nil {
 		return nil, err
 	}
