@@ -6,8 +6,16 @@ import (
 	"io"
 )
 
+type parserState int
+
+const (
+	Init parserState = iota
+	Done
+)
+
 type Request struct {
 	RequestLine RequestLine
+	state       parserState
 }
 
 type RequestLine struct {
@@ -17,7 +25,7 @@ type RequestLine struct {
 }
 
 var DELIM = "\r\n"
-var MALFORMED_REQ = fmt.Errorf("The Request is malformed")
+var ErrorMalformedRequest = fmt.Errorf("the request is malformed")
 
 func parseRequestLine(b []byte) (*RequestLine, int, error) {
 
@@ -30,7 +38,7 @@ func parseRequestLine(b []byte) (*RequestLine, int, error) {
 	reqLineItems := bytes.Split(reqLine, []byte(" "))
 
 	if len(reqLineItems) != 3 {
-		return nil, n, MALFORMED_REQ
+		return nil, 0, ErrorMalformedRequest
 	}
 
 	// some more validation should be done here but why bother for a pet project 😝
@@ -39,18 +47,50 @@ func parseRequestLine(b []byte) (*RequestLine, int, error) {
 
 }
 
+func (r *Request) parse(data []byte) (int, error) {
+	read := 0
+	var er error
+	switch r.state {
+	case Init:
+		rl, n, err := parseRequestLine(data[read:])
+		if err != nil {
+			return 0, err
+		}
+		notEnoughBytesToFormRL := n == 0
+		if notEnoughBytesToFormRL {
+			return 0, nil
+		}
+		r.RequestLine = *rl
+		read += n
+		r.state = Done
+
+	}
+	return read, er
+}
+
+func (r *Request) done() bool {
+	return r.state == Done
+}
+
 func RequestFromReader(r io.Reader) (*Request, error) {
-	reqUnparsed, err := io.ReadAll(r)
-	if err != nil {
-		return nil, err
+	req := &Request{state: Init}
+	buf := make([]byte, 1024)
+	bufLen := 0
+	for !req.done() {
+		n, err := r.Read(buf[bufLen:])
+		if err != nil {
+			return nil, err
+		}
+		bufLen += n
+		read, err := req.parse(buf[:bufLen])
+		if err != nil {
+			return nil, err
+		}
+		copy(buf, buf[read:bufLen])
+		bufLen -= read
+
 	}
-	reqLine, _, err := parseRequestLine(reqUnparsed)
-	if err != nil {
-		return nil, err
-	}
-	req := Request{
-		RequestLine: *reqLine,
-	}
-	return &req, nil
+
+	return req, nil
 
 }
