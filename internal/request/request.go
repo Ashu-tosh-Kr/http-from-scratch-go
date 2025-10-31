@@ -96,8 +96,6 @@ func (r *Request) parse(data []byte) (int, error) {
 	case ParseBody:
 		r.Body = append(r.Body, data[read:]...)
 		read += len(data[read:])
-		fmt.Println(r.Headers["content-length"])
-		fmt.Println(len(r.Body))
 
 		val, err := strconv.Atoi(r.Headers["content-length"])
 		if err != nil {
