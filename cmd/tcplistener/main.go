@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"httpfromtcp/internal/request"
 	"io"
 	"log"
 	"net"
@@ -49,9 +50,10 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		ch := getLinesChannel(conn)
-		for itm := range ch {
-			fmt.Println(itm)
+		req, err := request.RequestFromReader(conn)
+		if err != nil {
+			fmt.Println(err.Error())
 		}
+		fmt.Printf("Request Line:\n - Method: %s\n - Target: %s\n - Version: %s", req.RequestLine.Method, req.RequestLine.RequestTarget, req.RequestLine.HttpVersion)
 	}
 }
