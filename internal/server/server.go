@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"httpfromtcp/internal/response"
 	"net"
 )
 
@@ -40,10 +41,8 @@ func (s *Server) listen() {
 
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
-	resp := `HTTP/1.1 200 OK
-Content-Type: text/plain
-Content-Length: 13
-
-Hello World!`
+	response.WriteStatusLine(conn, 200)
+	response.WriteHeaders(conn, response.GetDefaultHeaders(13))
+	resp := `Hello World!`
 	conn.Write([]byte(resp))
 }
