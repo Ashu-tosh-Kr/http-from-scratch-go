@@ -2,6 +2,7 @@ package request
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"httpfromtcp/internal/headers"
 	"io"
@@ -98,6 +99,10 @@ func RequestFromReader(r io.Reader) (*Request, error) {
 	for !req.done() {
 		n, err := r.Read(buf[bufLen:])
 		if err != nil {
+			if errors.Is(err, io.EOF) {
+				req.state = Done
+				break
+			}
 			return nil, err
 		}
 		bufLen += n
