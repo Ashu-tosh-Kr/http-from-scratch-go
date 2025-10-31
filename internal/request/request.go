@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"httpfromtcp/internal/headers"
 	"io"
+	"strconv"
 )
 
 type parserState int
@@ -13,12 +14,14 @@ type parserState int
 const (
 	Init parserState = iota
 	ParseHeaders
+	ParseBody
 	Done
 )
 
 type Request struct {
 	RequestLine RequestLine
 	Headers     headers.Headers
+	Body        []byte
 	state       parserState
 }
 
@@ -78,10 +81,31 @@ func (r *Request) parse(data []byte) (int, error) {
 			read += n
 			done = dn
 			if done {
-				r.state = Done
+				if _, ok := r.Headers["content-length"]; ok {
+					r.state = ParseBody
+				} else {
+					r.state = Done
+					return read, nil
+				}
 			}
 			if n == 0 {
 				return read, nil
+			}
+		}
+		fallthrough
+	case ParseBody:
+		r.Body = append(r.Body, data[read:]...)
+		read += len(data[read:])
+		fmt.Println(r.Headers["content-length"])
+		fmt.Println(len(r.Body))
+		if _, ok := r.Headers["content-length"]; ok {
+
+			val, err := strconv.Atoi(r.Headers["content-length"])
+			if err != nil {
+				return read, fmt.Errorf("invalid value of content-length header")
+			}
+			if len(r.Body) > val {
+				return read, fmt.Errorf("body is bigger than the content length specified")
 			}
 		}
 
@@ -114,6 +138,16 @@ func RequestFromReader(r io.Reader) (*Request, error) {
 		copy(buf, buf[read:bufLen])
 		bufLen -= read
 
+	}
+	if _, ok := req.Headers["content-length"]; ok {
+
+		val, err := strconv.Atoi(req.Headers["content-length"])
+		if err != nil {
+			return nil, fmt.Errorf("invalid value of content-length header")
+		}
+		if len(req.Body) < val {
+			return nil, fmt.Errorf("body is smaller than the content length specified")
+		}
 	}
 
 	return req, nil
