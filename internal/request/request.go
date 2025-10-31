@@ -3,6 +3,7 @@ package request
 import (
 	"bytes"
 	"fmt"
+	"httpfromtcp/internal/headers"
 	"io"
 )
 
@@ -10,11 +11,13 @@ type parserState int
 
 const (
 	Init parserState = iota
+	ParseHeaders
 	Done
 )
 
 type Request struct {
 	RequestLine RequestLine
+	Headers     headers.Headers
 	state       parserState
 }
 
@@ -62,7 +65,23 @@ func (r *Request) parse(data []byte) (int, error) {
 		}
 		r.RequestLine = *rl
 		read += n
-		r.state = Done
+		r.state = ParseHeaders
+	case ParseHeaders:
+		done := false
+		for !done {
+			n, dn, err := r.Headers.Parse(data[read:])
+			if err != nil {
+				return 0, err
+			}
+			read += n
+			done = dn
+			if done {
+				r.state = Done
+			}
+			if n == 0 {
+				return read, nil
+			}
+		}
 
 	}
 	return read, er
@@ -73,7 +92,7 @@ func (r *Request) done() bool {
 }
 
 func RequestFromReader(r io.Reader) (*Request, error) {
-	req := &Request{state: Init}
+	req := &Request{state: Init, Headers: headers.NewHeaders()}
 	buf := make([]byte, 1024)
 	bufLen := 0
 	for !req.done() {
