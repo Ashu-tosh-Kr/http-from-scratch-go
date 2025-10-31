@@ -98,15 +98,16 @@ func (r *Request) parse(data []byte) (int, error) {
 		read += len(data[read:])
 		fmt.Println(r.Headers["content-length"])
 		fmt.Println(len(r.Body))
-		if _, ok := r.Headers["content-length"]; ok {
 
-			val, err := strconv.Atoi(r.Headers["content-length"])
-			if err != nil {
-				return read, fmt.Errorf("invalid value of content-length header")
-			}
-			if len(r.Body) > val {
-				return read, fmt.Errorf("body is bigger than the content length specified")
-			}
+		val, err := strconv.Atoi(r.Headers["content-length"])
+		if err != nil {
+			return read, fmt.Errorf("invalid value of content-length header")
+		}
+		if len(r.Body) > val {
+			return read, fmt.Errorf("body is bigger than the content length specified")
+		}
+		if val == len(r.Body) {
+			r.state = Done
 		}
 
 	}
