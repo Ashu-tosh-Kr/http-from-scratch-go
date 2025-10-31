@@ -54,6 +54,10 @@ func main() {
 		if err != nil {
 			fmt.Println(err.Error())
 		}
-		fmt.Printf("Request Line:\n - Method: %s\n - Target: %s\n - Version: %s", req.RequestLine.Method, req.RequestLine.RequestTarget, req.RequestLine.HttpVersion)
+		fmt.Printf("Request Line:\n - Method: %s\n - Target: %s\n - Version: %s\n", req.RequestLine.Method, req.RequestLine.RequestTarget, req.RequestLine.HttpVersion)
+		fmt.Println("Headers:")
+		for key, val := range req.Headers {
+			fmt.Printf("- %s: %s\n", key, val)
+		}
 	}
 }

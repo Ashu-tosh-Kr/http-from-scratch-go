@@ -67,6 +67,7 @@ func (r *Request) parse(data []byte) (int, error) {
 		r.RequestLine = *rl
 		read += n
 		r.state = ParseHeaders
+		fallthrough
 	case ParseHeaders:
 		done := false
 		for !done {
