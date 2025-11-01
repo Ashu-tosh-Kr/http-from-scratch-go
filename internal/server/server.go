@@ -31,7 +31,7 @@ func (s *Server) listen() {
 	for {
 		conn, err := s.listener.Accept()
 		if err != nil {
-			fmt.Println(err.Error())
+			// fmt.Println(err.Error())
 			continue
 		}
 		go func() {
