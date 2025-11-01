@@ -2,20 +2,21 @@ package server
 
 import (
 	"fmt"
-	"httpfromtcp/internal/response"
+	"httpfromtcp/internal/request"
 	"net"
 )
 
 type Server struct {
 	listener net.Listener
+	handler  Handler
 }
 
-func Serve(port int) (*Server, error) {
+func Serve(port int, handler Handler) (*Server, error) {
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{listener: listener}
+	s := &Server{listener: listener, handler: handler}
 	go func() {
 		s.listen()
 	}()
@@ -40,9 +41,11 @@ func (s *Server) listen() {
 }
 
 func (s *Server) handle(conn net.Conn) {
+	req, err := request.RequestFromReader(conn)
 	defer conn.Close()
-	response.WriteStatusLine(conn, 200)
-	response.WriteHeaders(conn, response.GetDefaultHeaders(13))
-	resp := `Hello World!`
-	conn.Write([]byte(resp))
+	if err != nil {
+		fmt.Println(err.Error())
+		return
+	}
+	s.handler(conn, req)
 }
