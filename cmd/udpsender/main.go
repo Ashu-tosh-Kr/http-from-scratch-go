@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	addr, err := net.ResolveUDPAddr("udp", ":42069")
+	addr, err := net.ResolveUDPAddr("udp", ":3009")
 	if err != nil {
 		log.Fatal(err)
 	}

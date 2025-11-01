@@ -11,7 +11,7 @@ import (
 	"syscall"
 )
 
-const port = 42069
+const port = 3009
 
 func main() {
 	server, err := server.Serve(port, func(w io.Writer, r *request.Request) *server.HandlerError {

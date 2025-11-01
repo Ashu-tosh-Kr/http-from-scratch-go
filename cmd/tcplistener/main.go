@@ -40,7 +40,7 @@ func getLinesChannel(file io.ReadCloser) <-chan string {
 }
 
 func main() {
-	listener, err := net.Listen("tcp", ":42069")
+	listener, err := net.Listen("tcp", ":3009")
 	if err != nil {
 		log.Fatal(err.Error())
 	}
